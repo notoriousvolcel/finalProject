@@ -6,6 +6,8 @@ import (
 	"time"
 )
 
+const tasksLimit = 50
+
 // Task представляет задачу в таблице scheduler.
 type Task struct {
 	ID      string `json:"id"`
@@ -74,14 +76,14 @@ func GetTasks(search string) ([]Task, error) {
 	var err error
 
 	if search == "" {
-		rows, err = DB.Query(`SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date LIMIT 50`)
+		rows, err = DB.Query(`SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date LIMIT ?`, tasksLimit)
 	} else {
 		date, parseErr := time.Parse("02.01.2006", search)
 		if parseErr == nil {
-			rows, err = DB.Query(`SELECT id, date, title, comment, repeat FROM scheduler WHERE date = ? ORDER BY date LIMIT 50`, date.Format("20060102"))
+			rows, err = DB.Query(`SELECT id, date, title, comment, repeat FROM scheduler WHERE date = ? ORDER BY date LIMIT ?`, date.Format("20060102"), tasksLimit)
 		} else {
 			like := "%" + search + "%"
-			rows, err = DB.Query(`SELECT id, date, title, comment, repeat FROM scheduler WHERE title LIKE ? OR comment LIKE ? ORDER BY date LIMIT 50`, like, like)
+			rows, err = DB.Query(`SELECT id, date, title, comment, repeat FROM scheduler WHERE title LIKE ? OR comment LIKE ? ORDER BY date LIMIT ?`, like, like, tasksLimit)
 		}
 	}
 	if err != nil {
@@ -97,5 +99,8 @@ func GetTasks(search string) ([]Task, error) {
 		}
 		tasks = append(tasks, t)
 	}
-	return tasks, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return tasks, nil
 }

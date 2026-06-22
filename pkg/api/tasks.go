@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+
 	"todo/pkg/db"
 )
 
@@ -14,11 +15,11 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 	search := r.FormValue("search")
 	tasks, err := db.GetTasks(search)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	if tasks == nil {
 		tasks = []db.Task{}
 	}
-	writeJSON(w, TasksResp{Tasks: tasks})
+	writeJSON(w, http.StatusOK, TasksResp{Tasks: tasks})
 }

@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS scheduler (
     date    CHAR(8)      NOT NULL DEFAULT "",
     title   VARCHAR(255) NOT NULL DEFAULT "",
     comment TEXT         NOT NULL DEFAULT "",
-    repeat  VARCHAR(128) NOT NULL DEFAULT ""пщ
+    repeat  VARCHAR(128) NOT NULL DEFAULT ""
 );
 CREATE INDEX IF NOT EXISTS idx_date ON scheduler (date);
 `
@@ -32,6 +32,7 @@ func Init(dbFile string) error {
 	if install {
 		_, err = DB.Exec(schema)
 		if err != nil {
+			DB.Close()
 			return err
 		}
 	}

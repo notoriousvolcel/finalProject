@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 var jwtSecret = []byte("todo-secret-key")
+var todoPassword string
 
 type signinRequest struct {
 	Password string `json:"password"`
@@ -26,34 +26,32 @@ func passwordHash(pass string) string {
 func signinHandler(w http.ResponseWriter, r *http.Request) {
 	var req signinRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
-	pass := os.Getenv("TODO_PASSWORD")
-	if req.Password != pass {
-		writeJSON(w, map[string]string{"error": "Неверный пароль"})
+	if req.Password != todoPassword {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Неверный пароль"})
 		return
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"hash": passwordHash(pass),
+		"hash": passwordHash(todoPassword),
 		"exp":  time.Now().Add(8 * time.Hour).Unix(),
 	})
 	tokenStr, err := token.SignedString(jwtSecret)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	writeJSON(w, map[string]string{"token": tokenStr})
+	writeJSON(w, http.StatusOK, map[string]string{"token": tokenStr})
 }
 
 // auth — middleware для проверки JWT-токена.
 func auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pass := os.Getenv("TODO_PASSWORD")
-		if pass == "" {
+		if todoPassword == "" {
 			next(w, r)
 			return
 		}
@@ -76,7 +74,7 @@ func auth(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		claims, ok := token.Claims.(jwt.MapClaims)
-		if !ok || claims["hash"] != passwordHash(pass) {
+		if !ok || claims["hash"] != passwordHash(todoPassword) {
 			http.Error(w, "Authentification required", http.StatusUnauthorized)
 			return
 		}

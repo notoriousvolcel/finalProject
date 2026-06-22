@@ -25,30 +25,30 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	switch parts[0] {
 
 	case "d":
-		if len(parts) < 2 {
-			return "", fmt.Errorf("invalid format: d requires interval")
-		}
-		interval, err := strconv.Atoi(parts[1])
-		if err != nil {
-			return "", fmt.Errorf("invalid interval: %s", parts[1])
-		}
-		if interval < 1 || interval > 400 {
-			return "", fmt.Errorf("interval out of range: %d", interval)
-		}
-		for {
-			date = date.AddDate(0, 0, interval)
-			if date.After(now) {
-				break
-			}
-		}
+    if len(parts) < 2 {
+        return "", fmt.Errorf("invalid format: d requires interval")
+    }
+    interval, err := strconv.Atoi(parts[1])
+    if err != nil {
+        return "", fmt.Errorf("invalid interval: %s", parts[1])
+    }
+    if interval < 1 || interval > 400 {
+        return "", fmt.Errorf("interval out of range: %d", interval)
+    }
+    for {
+        date = date.AddDate(0, 0, interval)
+        if date.After(now) {
+            break
+        }
+    }
 
-	case "y":
-		for {
-			date = date.AddDate(1, 0, 0)
-			if date.After(now) {
-				break
-			}
-		}
+case "y":
+    for {
+        date = date.AddDate(1, 0, 0)
+        if date.After(now) {
+            break
+        }
+    }
 
 	case "w":
 		if len(parts) < 2 {
